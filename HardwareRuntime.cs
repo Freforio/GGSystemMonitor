@@ -150,6 +150,15 @@ namespace GGSystemMonitor
             foreach (var hw in WalkHardware(_computer.Hardware))
                 try { hw.Update(); } catch (Exception ex) { _sensorError = ex.GetType().Name + ": " + ex.Message; }
         }
+        internal static WidgetReading ReadWidgetTemperatures(LineItem item, IHardware device, IHardware otherDevice)
+        {
+            var thresholds = GetWidgetTemperatureThresholds(item, device?.Name);
+            string otherToken = IsLineItemType(item, "cputemperature") ? "{gputemp:" : "{cputemp:";
+            double? other = item.Label?.Contains(otherToken) == true ? ReadTemperature(otherDevice, null) : null;
+            return new WidgetReading(ReadTemperature(device, item.SensorOverride), thresholds.Warning, thresholds.Critical,
+                otherTemperature: other);
+        }
+
         private static double? ReadTemperature(IHardware hw, string selected)
         {
             var sensors = Sensors(hw).Where(s => s.SensorType == SensorType.Temperature);

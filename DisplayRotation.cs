@@ -24,9 +24,10 @@ namespace GGSystemMonitor
         {
             public readonly double? Value;
             public readonly double? RamUsedGb;
+            public readonly double? OtherTemperature;
             public readonly double Warning, Critical;
-            public WidgetReading(double? value, double warning = 0, double critical = 0, double? ramUsedGb = null)
-            { Value = value; Warning = warning; Critical = critical; RamUsedGb = ramUsedGb; }
+            public WidgetReading(double? value, double warning = 0, double critical = 0, double? ramUsedGb = null, double? otherTemperature = null)
+            { Value = value; Warning = warning; Critical = critical; RamUsedGb = ramUsedGb; OtherTemperature = otherTemperature; }
         }
 
         internal readonly struct WidgetRule
@@ -280,9 +281,7 @@ namespace GGSystemMonitor
             if (IsTemperatureWidget(item))
             {
                 bool cpu = IsLineItemType(item, "cputemperature");
-                var device = ResolveHardware(item, cpu);
-                var thresholds = GetWidgetTemperatureThresholds(item, device?.Name);
-                value = new WidgetReading(ReadTemperature(device, item.SensorOverride), thresholds.Warning, thresholds.Critical);
+                value = ReadWidgetTemperatures(item, ResolveHardware(item, cpu), cpu ? gpuHardware : cpuHardware);
             }
             else if (IsLineItemType(item, "gpuusage")) value = new WidgetReading(ReadLoad(ResolveHardware(item, false)));
             else if (IsLineItemType(item, "cpuusage")) value = new WidgetReading(cachedCpuUsage);

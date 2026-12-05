@@ -1177,6 +1177,9 @@ namespace GGSystemMonitor
         {
             if (string.IsNullOrEmpty(label)) return 0;
             string est = label;
+            string norm = itemType?.ToLower().Replace(" ", "").Replace("_", "") ?? "";
+            if (norm == "cputemperature" || norm == "gputemperature")
+                est = Regex.Replace(est, @"\{(?:cpu|gpu)temp:[^}]*\}", "100.0");
             est = Regex.Replace(est, @"\{temp:[^}]*\}", "100.0");
             est = Regex.Replace(est, @"\{pct:[^}]*\}",  "100");
             est = Regex.Replace(est, @"\{used:[^}]*\}", "16.0");
@@ -1193,7 +1196,6 @@ namespace GGSystemMonitor
             est = est.Replace("{album}",  "Album");
             est = est.Replace("{wicon}",  "☀");
             est = est.Replace("{source}", "♪");
-            string norm = itemType?.ToLower().Replace(" ", "").Replace("_", "") ?? "";
             string valueRepl;
             switch (norm)
             {
@@ -2641,6 +2643,8 @@ namespace GGSystemMonitor
                 case "gputemperature":
                     dialogTitle = norm == "cputemperature" ? "CPU Temperature Placeholders" : "GPU Temperature Placeholders";
                     Row("{temp:FORMAT}", "Temperature reading");
+                    Row("{cputemp:FORMAT}", norm == "cputemperature" ? "Selected CPU sensor" : "Automatic CPU sensor");
+                    Row("{gputemp:FORMAT}", norm == "gputemperature" ? "Selected GPU sensor" : "Automatic GPU sensor");
                     y += 6;
                     Note("FORMAT codes: F0 = whole number (72),  F1 = one decimal (72.4),  F2 = two decimals");
                     break;
@@ -2883,6 +2887,8 @@ namespace GGSystemMonitor
 
             Section("TEMPERATURE & USAGE");
             CodeRow("{temp:FORMAT}", "Temperature reading  (CPU / GPU Temperature)");
+            CodeRow("{cputemp:FORMAT}", "CPU reading on either temperature widget");
+            CodeRow("{gputemp:FORMAT}", "GPU reading on either temperature widget");
             CodeRow("{pct:FORMAT}",  "Usage percentage  (CPU / GPU Usage)");
             Gap(8);
 

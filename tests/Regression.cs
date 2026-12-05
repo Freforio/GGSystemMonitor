@@ -62,6 +62,7 @@ internal static partial class Regression
             Check((bool)Call("IsValidTemperature", (double?)42.5), "accept valid temperature");
             Check((string)Call("NormalizeCpuName", "13th Gen Intel Core i9-13900K") == "Intel Core i9-13900K", "CPU model normalization");
             CheckNewTemperatureLimits();
+            CheckCombinedTemperatureLabels();
             var cpu = Hardware("CPU", "cpu", HardwareType.Cpu, Sensor("CPU Average", "bad", 0), Sensor("CPU Package", "package", 52), Sensor("Core #1", "core", 44));
             Check((double?)Call("ReadTemperature", cpu, null) == 52, "Auto skips zero sensor");
             Check((double?)Call("ReadTemperature", cpu, "/core") == 44, "sensor identifier selection");

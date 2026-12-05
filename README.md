@@ -242,6 +242,12 @@ The **Display** tab in Settings gives you complete control over what appears on 
 ---
 
 ### Temperature Warnings (Per Widget)
+To show both readings on one line, set a CPU or GPU Temperature widget's label to
+`CPU{cputemp:F0}° | GPU{gputemp:F0}°`. The widget uses its selected device and sensor
+for its own reading and automatic selection for the other. Both readings use the
+widget's temperature unit. An unavailable reading shows `N/A`. The widget's own
+sensor still controls its warning indicator, visibility, and priority.
+
 Temperature warnings are now configured directly inside each temperature widget's settings:
 
 - **Auto Detect** - known models use the built-in temperature database to set alerts below the listed maximum

@@ -762,7 +762,8 @@ namespace GGSystemMonitor
             }
 
             if (lineItem?.Label != null)
-                return ApplyLabelFormat(lineItem.Label, type, lineItem.UseFahrenheit, lineItem.UseRamMb, null, reading.Value);
+                return ApplyLabelFormat(lineItem.Label, type, lineItem.UseFahrenheit, lineItem.UseRamMb,
+                    reading: reading.Value, otherTemperature: reading.OtherTemperature);
 
             switch (type)
             {
@@ -808,16 +809,23 @@ namespace GGSystemMonitor
             }
         }
 
-        private static string ApplyLabelFormat(string label, string type, bool useFahrenheit, bool useRamMb, WeatherData wd = null, double? reading = null)
+        private static string ApplyLabelFormat(string label, string type, bool useFahrenheit, bool useRamMb,
+            WeatherData wd = null, double? reading = null, double? otherTemperature = null)
         {
             string result = label;
 
-            result = Regex.Replace(result, @"\{temp:([^}]+)\}", m =>
+            bool cpu = type == "cputemperature";
+            string temperaturePattern = cpu || type == "gputemperature"
+                ? @"\{(?<sensor>cpu|gpu)?temp:(?<format>[^}]+)\}"
+                : @"\{temp:(?<format>[^}]+)\}";
+            result = Regex.Replace(result, temperaturePattern, m =>
             {
                 double? raw = type == "weather" ? wd?.TempC : reading;
+                if (m.Groups["sensor"].Value == (cpu ? "gpu" : "cpu"))
+                    raw = otherTemperature;
                 if (!raw.HasValue) return "N/A";
                 double val = useFahrenheit ? raw.Value * 9.0 / 5.0 + 32.0 : raw.Value;
-                try { return val.ToString(m.Groups[1].Value); } catch { return val.ToString("F1"); }
+                try { return val.ToString(m.Groups["format"].Value); } catch { return val.ToString("F1"); }
             });
 
             result = Regex.Replace(result, @"\{pct:([^}]+)\}", m =>

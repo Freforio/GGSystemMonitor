@@ -886,6 +886,41 @@ internal static partial class Regression
         }
     }
 
+    private static void CheckCombinedTemperatureLabels()
+    {
+        const string label = "CPU{cputemp:F0}° | GPU{gputemp:F0}°";
+        var cpu = Hardware("CPU", "cpu", LibreHardwareMonitor.Hardware.HardwareType.Cpu,
+            Sensor("CPU Package", "package", 51), Sensor("Core #1", "core", 42));
+        var gpu = Hardware("GPU", "gpu", LibreHardwareMonitor.Hardware.HardwareType.GpuNvidia,
+            Sensor("GPU Core", "core", 38), Sensor("GPU Hot Spot", "hot", 95));
+        var item = new LineItem { Type = "CpuTemperature", SensorOverride = "/core", Label = label };
+        string Render(WidgetReading reading) => (string)Call("GetItemContent", item, reading);
+
+        Check(Render(ReadWidgetTemperatures(item, cpu, gpu)) == "CPU42° | GPU38°", "CPU widget combines selected CPU and automatic GPU");
+        Check(Render(ReadWidgetTemperatures(item, cpu, null)) == "CPU42° | GPUN/A°", "missing GPU preserves the CPU reading");
+        item.Type = "GpuTemperature";
+        item.SensorOverride = "/hot";
+        item.UseFahrenheit = true;
+        var reading = ReadWidgetTemperatures(item, gpu, cpu);
+        Check(Render(reading) == "CPU124° | GPU203°", "GPU widget combines automatic CPU and selected GPU in Fahrenheit");
+        item.UseFahrenheit = false;
+        item.Label = "{temp:F0} / {gputemp:F0}";
+        reading = ReadWidgetTemperatures(item, gpu, cpu);
+        Check(Render(reading) == "95 / 95" && !reading.OtherTemperature.HasValue, "own sensor alias preserves temp and needs no CPU reading");
+        item.Label = label;
+        item.SensorOverride = "missing";
+        Check(Render(ReadWidgetTemperatures(item, gpu, cpu)) == "CPU51° | GPUN/A°", "missing selected sensor preserves the other device");
+
+        item.PriorityMode = (int)WidgetPriority.Threshold;
+        item.PriorityThreshold = 80;
+        var media = new LineItem { Type = "NowPlaying", PriorityMode = (int)WidgetPriority.MediaPlaying, PriorityRank = 1 };
+        item.PriorityRank = 2;
+        int timerRank = EvaluateWidgetRule(media, default, true, true).Priority;
+        Check(timerRank > 0 && EvaluateWidgetRule(item, new WidgetReading(95, otherTemperature: 42), true, true).Priority > timerRank &&
+            EvaluateWidgetRule(item, new WidgetReading(42, otherTemperature: 95), true, true).Priority == 0,
+            "only the widget's own temperature can take priority over playback");
+    }
+
     private static void CheckIndependentPriorityPeer()
     {
         var media = new LineItem { Type = "NowPlaying", DurationMs = 5000, PriorityMode = (int)WidgetPriority.MediaPlaying };
